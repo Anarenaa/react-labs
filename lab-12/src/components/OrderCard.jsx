@@ -1,13 +1,13 @@
-import { use, useId } from 'react'
+import { useId } from 'react'
 import { flushSync } from 'react-dom'
 import { describeItem } from '../data/menu.js'
-import { QueueDispatchContext } from '../model/queueContext.js'
+import { useQueueDispatch } from '../model/queueContext.js'
 
 // Кнопка наступного кроку в кожній колонці, крім «Видані».
 const nextStep = { new: 'Почати', brewing: 'Готово', ready: 'Видати' }
 
 export default function OrderCard({ order, onOpen }) {
-  const dispatch = use(QueueDispatchContext)
+  const queueDispatch = useQueueDispatch()
   const titleId = useId()
   const isBrewing = order.status === 'brewing'
   const allDone = order.items.every((item) => item.done)
@@ -19,13 +19,17 @@ export default function OrderCard({ order, onOpen }) {
   // в новій колонці або, коли замовлення скасовано, на заголовок колонки.
   function handleAdvance(e) {
     const board = e.currentTarget.closest('.board')
-    flushSync(() => dispatch({ type: 'order_advanced', orderId: order.id }))
+    flushSync(() =>
+      queueDispatch({ type: 'order_advanced', orderId: order.id }),
+    )
     board.querySelector(`[data-order-id="${order.id}"]`)?.focus()
   }
 
   function handleCancel(e) {
     const column = e.currentTarget.closest('.column')
-    flushSync(() => dispatch({ type: 'order_cancelled', orderId: order.id }))
+    flushSync(() =>
+      queueDispatch({ type: 'order_cancelled', orderId: order.id }),
+    )
     column.querySelector('h2').focus()
   }
 
@@ -48,7 +52,7 @@ export default function OrderCard({ order, onOpen }) {
                 checked={item.done}
                 disabled={!isBrewing}
                 onChange={() =>
-                  dispatch({
+                  queueDispatch({
                     type: 'item_toggled',
                     orderId: order.id,
                     itemId: item.id,

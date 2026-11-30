@@ -1,19 +1,22 @@
 import { useRef } from 'react'
 import { flushSync } from 'react-dom'
+import { useQueue, useQueueDispatch } from '../model/queueContext.js'
 
 /**
  * «Скасувати дію» й «Повторити дію» для черги. Кожна кнопка вимкнена, коли
  * нема чого скасовувати чи повторювати.
  */
-export default function HistoryButtons({ canUndo, canRedo, onUndo, onRedo }) {
+export default function HistoryButtons() {
+  const { canUndo, canRedo } = useQueue()
+  const queueDispatch = useQueueDispatch()
   const undoRef = useRef(null)
   const redoRef = useRef(null)
 
   // Кнопка, яку вимкнуло її ж натискання (кроків більше нема), втрачає фокус,
   // і він падає на початок сторінки. Тому flushSync одразу оновлює сторінку,
   // а фокус переходить на другу кнопку.
-  function press(action, button, other) {
-    flushSync(action)
+  function press(type, button, other) {
+    flushSync(() => queueDispatch({ type }))
     if (button.current.disabled) other.current.focus()
   }
 
@@ -22,7 +25,7 @@ export default function HistoryButtons({ canUndo, canRedo, onUndo, onRedo }) {
       <button
         ref={undoRef}
         type="button"
-        onClick={() => press(onUndo, undoRef, redoRef)}
+        onClick={() => press('undo', undoRef, redoRef)}
         disabled={!canUndo}
       >
         Скасувати дію
@@ -30,7 +33,7 @@ export default function HistoryButtons({ canUndo, canRedo, onUndo, onRedo }) {
       <button
         ref={redoRef}
         type="button"
-        onClick={() => press(onRedo, redoRef, undoRef)}
+        onClick={() => press('redo', redoRef, undoRef)}
         disabled={!canRedo}
       >
         Повторити дію
