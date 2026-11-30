@@ -1,5 +1,7 @@
-import { requireUser, guestOnly } from './authMiddleware.js'
+import { lazy } from 'react'
+import { guestOnly } from './authMiddleware.js'
 import RootLayout from './RootLayout.jsx'
+import ProtectedLayout from './ProtectedLayout.jsx'
 import MoviesPage from '../routes/movies/MoviesPage.jsx'
 import MoviePage from '../routes/movie/MoviePage.jsx'
 import SchedulePage from '../routes/schedule/SchedulePage.jsx'
@@ -9,11 +11,11 @@ import AccountLayout from '../routes/account/AccountLayout.jsx'
 import ProfilePage from '../routes/account/ProfilePage.jsx'
 import HydrateFallback from '../shared/components/HydrateFallback.jsx'
 
-// Маршрути сайту: масив об'єктів маршрутів React Router, з якого
-// App.jsx створює роутер. Сторінки — компоненти в `Component`, тож цей
-// файл обходиться без JSX.
-//
-// Зараз маршрут один: «Афіша» на адресі /, ще без шапки сайту.
+// Динамічний імпорт захищених сторінок через React.lazy.
+// Вони почнуть качатися браузером ЛИШЕ коли ProtectedLayout відрендерить <Outlet />!
+const BookingPage = lazy(() => import('../routes/booking/BookingPage.jsx'))
+const TicketsPage = lazy(() => import('../routes/account/TicketsPage.jsx'))
+
 export const routes = [
   {
     path: '/',
@@ -28,15 +30,13 @@ export const routes = [
       { path: 'schedule', Component: SchedulePage },
       { path: 'login', middleware: [guestOnly], Component: LoginPage },
 
+      // Усі захищені сторінки під одним спільним захисником:
       {
-        middleware: [requireUser],
+        Component: ProtectedLayout,
         children: [
           {
             path: 'booking/:sessionId',
-            lazy: {
-              Component: async () =>
-                (await import('../routes/booking/BookingPage.jsx')).default,
-            },
+            Component: BookingPage,
           },
           {
             path: 'account',
@@ -45,10 +45,7 @@ export const routes = [
               { index: true, Component: ProfilePage },
               {
                 path: 'tickets',
-                lazy: {
-                  Component: async () =>
-                    (await import('../routes/account/TicketsPage.jsx')).default,
-                },
+                Component: TicketsPage,
               },
             ],
           },

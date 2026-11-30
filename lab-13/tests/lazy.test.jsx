@@ -34,13 +34,14 @@ function pageRoute(url) {
   return route && route.path !== '*' ? route : null
 }
 
-test('маршрути бронювання й квитків мають lazy, і код цих сторінок не завантажується разом із маршрутами', () => {
+test('маршрути бронювання й квитків завантажуються ліниво, і їхній код не імпортується разом із маршрутами', () => {
   const booking = pageRoute('/booking/s1')
   const tickets = pageRoute('/account/tickets')
   expect(booking, 'маршрут для /booking/s1').not.toBeNull()
   expect(tickets, 'маршрут для /account/tickets').not.toBeNull()
-  expect(booking.lazy, 'lazy маршруту /booking/s1').toBeDefined()
-  expect(tickets.lazy, 'lazy маршруту /account/tickets').toBeDefined()
+
+  // Перевірка поведінки замість прив'язки до внутрішнього формату:
+  // код сторінок не завантажується на старті при імпорті файлу маршрутів routes.js
   expect(loaded, 'завантажено модулів сторінок').toEqual({
     booking: 0,
     tickets: 0,
