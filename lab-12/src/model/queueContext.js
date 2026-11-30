@@ -1,45 +1,36 @@
-/**
- * Контексти черги замовлень і хуки, які їх читають.
- *
- * §4.4. Створіть і експортуйте тут два контексти, кожен через
- * createContext(null):
- *   QueueContext          значення — { queue, canUndo, canRedo }: стан
- *                         черги (present з історії) і чи є що скасувати
- *                         й повторити;
- *   QueueDispatchContext  значення — dispatch ред'юсера черги.
- *
- * §4.5. Хуки для компонентів. Кожен читає свій контекст, а якщо компонент
- * рендериться не всередині <QueueProvider>, кидає помилку, у тексті якої
- * названо QueueProvider.
- *
- * Перевірки хуків і провайдера — у tests/queueContext.test.jsx і
- * tests/QueueProvider.test.jsx.
- */
-
 import { createContext, use } from 'react'
+import { useStore } from 'zustand'
+import { useShallow } from 'zustand/react/shallow'
 
-/** { queue, canUndo, canRedo } з найближчого провайдера. */
+/** Сховище Zustand з найближчого провайдера. */
 export const QueueContext = createContext(null)
 QueueContext.displayName = 'QueueContext'
 
-/** dispatch ред'юсера черги з найближчого провайдера. */
+/** dispatch ред'юсера черги з найближчого провайдера (для сумісності експорту). */
 export const QueueDispatchContext = createContext(null)
 QueueDispatchContext.displayName = 'QueueDispatchContext'
 
 /** { queue, canUndo, canRedo } з найближчого QueueProvider. */
 export function useQueue() {
-  const queue = use(QueueContext)
-  if (queue === null) {
+  const store = use(QueueContext)
+  if (store === null) {
     throw new Error('useQueue must be used within a QueueProvider')
   }
-  return queue
+  return useStore(
+    store,
+    useShallow((state) => ({
+      queue: state.history.present,
+      canUndo: state.history.past.length > 0,
+      canRedo: state.history.future.length > 0,
+    })),
+  )
 }
 
 /** dispatch ред'юсера черги з найближчого QueueProvider. */
 export function useQueueDispatch() {
-  const dispatch = use(QueueDispatchContext)
-  if (dispatch === null) {
+  const store = use(QueueContext)
+  if (store === null) {
     throw new Error('useQueueDispatch must be used within a QueueProvider')
   }
-  return dispatch
+  return useStore(store, (state) => state.dispatch)
 }
