@@ -1,0 +1,61 @@
+# Назва workflow — відображається у вкладці Actions на GitHub
+name: CI Quality Gate
+
+# Тригери: коли саме запускати цей workflow
+on:
+  pull_request:
+    branches: [main] # Перевіряємо кожен Pull Request, який цілиться в main
+  push:
+    branches: [main] # Повторно перевіряємо main після кожного мерджу
+
+# Скасовує попередній запуск CI, якщо в той самий PR запушили новий коміт
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Список джоб (задач), які виконуються в межах workflow
+jobs:
+  quality-gate:
+    # Цю назву потрібно обрати в GitHub Rulesets як обов'язкову перевірку (Required status check)
+    name: Quality Gate
+    # Чиста віртуальна машина Ubuntu, на якій запускаються всі кроки
+    runs-on: ubuntu-latest
+
+    # Усі bash-команди (run) автоматично виконуються всередині папки ci-demo
+    defaults:
+      run:
+        working-directory: ./ci-demo
+
+    # Кроки виконуються послідовно зверху вниз; якщо будь-який крок впаде — решта не запускаються
+    steps:
+      # 1. Завантажуємо код репозиторію на віртуальну машину
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # 2. Встановлюємо Node.js потрібної версії та вмикаємо кешування npm-пакетів
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: ./ci-demo/package-lock.json
+
+      # 3. Встановлюємо точні версії залежностей із lock-файлу (ізольовано від кореневих workspaces)
+      - name: Install dependencies
+        run: npm ci --workspaces=false
+
+      # 4. Перевірка стилю коду та потенційних помилок через ESLint
+      - name: Lint
+        run: npm run lint
+
+      # 5. Статична перевірка типів TypeScript (tsc --noEmit) без генерації JS-файлів
+      - name: Typecheck
+        run: npm run typecheck
+
+      # 6. Запуск автоматичних тестів (Vitest)
+      - name: Run tests
+        run: npm test
+
+      # 7. Фінальна перевірка, що продакшн-бандл успішно збирається (Vite)
+      - name: Build
+        run: npm run build
