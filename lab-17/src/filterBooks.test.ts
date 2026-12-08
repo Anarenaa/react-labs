@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { filterBooks } from './filterBooks'
+import type { Book } from './types'
 
-const books = [
+const books: Book[] = [
   {
     id: '1',
     title: 'Тіні забутих предків',
@@ -32,7 +33,7 @@ const books = [
   },
 ]
 
-const titles = (list) => list.map((book) => book.title)
+const titles = (list: Book[]) => list.map((book) => book.title)
 
 describe('filterBooks', () => {
   it('знаходить книжку за частиною назви', () => {
